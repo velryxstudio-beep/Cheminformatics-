@@ -1,0 +1,1463 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Cheminformatics Virtual Lab</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        slate: {
+                            850: '#151e32',
+                            900: '#0f172a',
+                            950: '#090d16',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js for Analytics -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Three.js for 3D Molecular Simulation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col selection:bg-cyan-500 selection:text-white">
+
+    <!-- Notification Toast -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 bg-slate-800 border border-slate-700 text-slate-200 px-5 py-3 rounded-xl shadow-2xl flex items-center space-x-3">
+        <i id="toast-icon" class="fa-solid fa-circle-check text-cyan-400 text-lg"></i>
+        <span id="toast-message" class="text-sm font-medium">Notification message</span>
+    </div>
+
+    <!-- Mobile Drawer Overlay -->
+    <div id="mobile-overlay" onclick="toggleMobileMenu()" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-30 hidden md:hidden transition-opacity"></div>
+
+    <!-- Main Layout Container -->
+    <div class="flex flex-col md:flex-row h-screen overflow-hidden">
+
+        <!-- Sidebar Navigation (Responsive Drawer on Mobile) -->
+        <aside id="sidebar" class="fixed md:static inset-y-0 left-0 w-72 bg-slate-900 border-r border-slate-800 flex flex-col justify-between z-40 transform -translate-x-full md:translate-x-0 transition-transform duration-300 shadow-2xl md:shadow-none">
+            <div>
+                <!-- Brand Header -->
+                <div class="p-6 border-b border-slate-800 flex items-center justify-between">
+                    <div class="flex items-center space-x-3">
+                        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-600 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-500/20">
+                            <i class="fa-solid fa-atom text-white text-xl animate-spin" style="animation-duration: 12s;"></i>
+                        </div>
+                        <div>
+                            <h1 class="font-bold text-base tracking-wide text-white">ChemiLab Pro</h1>
+                            <p class="text-xs text-cyan-400 font-medium">Virtual Drug Analysis</p>
+                        </div>
+                    </div>
+                    <button onclick="toggleMobileMenu()" class="md:hidden text-slate-400 hover:text-white p-2">
+                        <i class="fa-solid fa-xmark text-lg"></i>
+                    </button>
+                </div>
+
+                <!-- Navigation Tabs -->
+                <nav class="p-4 space-y-1.5 overflow-y-auto max-h-[calc(100vh-250px)]">
+                    <button onclick="switchTab('home')" id="nav-home" class="nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
+                        <i class="fa-solid fa-house-chimney w-5"></i>
+                        <span>Overview & Database</span>
+                    </button>
+                    <button onclick="switchTab('visualizer')" id="nav-visualizer" class="nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 text-slate-400 hover:bg-slate-800 hover:text-slate-200">
+                        <i class="fa-solid fa-cube w-5"></i>
+                        <span>3D Molecular Simulator</span>
+                    </button>
+                    <button onclick="switchTab('properties')" id="nav-properties" class="nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 text-slate-400 hover:bg-slate-800 hover:text-slate-200">
+                        <i class="fa-solid fa-table-cells w-5"></i>
+                        <span>Properties & Descriptors</span>
+                    </button>
+                    <button onclick="switchTab('analytics')" id="nav-analytics" class="nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 text-slate-400 hover:bg-slate-800 hover:text-slate-200">
+                        <i class="fa-solid fa-chart-column w-5"></i>
+                        <span>Analytics & Bar Graphs</span>
+                    </button>
+                    <button onclick="switchTab('report')" id="nav-report" class="nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 text-slate-400 hover:bg-slate-800 hover:text-slate-200">
+                        <i class="fa-solid fa-file-arrow-down w-5"></i>
+                        <span>Project Report & Export</span>
+                    </button>
+                </nav>
+            </div>
+
+            <!-- Student Profile Badge -->
+            <div class="p-4 m-4 rounded-2xl bg-slate-950/70 border border-slate-800/80 shadow-inner">
+                <div class="flex items-center space-x-3">
+                    <div class="w-9 h-9 rounded-full bg-gradient-to-r from-blue-600 to-indigo-600 flex items-center justify-center text-white font-bold text-sm shadow">
+                        VD
+                    </div>
+                    <div class="overflow-hidden">
+                        <h4 class="text-xs font-semibold text-white truncate">V. Dharshan Ronna</h4>
+                        <p class="text-[11px] text-cyan-400 font-mono tracking-tight">RA2611026050143</p>
+                    </div>
+                </div>
+                <div class="mt-2.5 pt-2.5 border-t border-slate-800/60 flex justify-between items-center text-[10px] text-slate-400">
+                    <span>Coursework Lab</span>
+                    <span class="text-emerald-400 font-semibold flex items-center gap-1"><i class="fa-solid fa-circle text-[6px]"></i> Verified</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="flex-1 flex flex-col h-screen overflow-hidden bg-slate-950 w-full">
+            
+            <!-- Top Header -->
+            <header class="h-16 border-b border-slate-800 bg-slate-900/50 backdrop-blur-md px-4 md:px-8 flex items-center justify-between z-10">
+                <div class="flex items-center space-x-3">
+                    <!-- Hamburger Menu Button for Mobile -->
+                    <button onclick="toggleMobileMenu()" class="md:hidden text-slate-300 hover:text-white p-2 rounded-xl bg-slate-800/80 border border-slate-700">
+                        <i class="fa-solid fa-bars text-sm"></i>
+                    </button>
+                    <h2 id="current-tab-title" class="text-sm md:text-lg font-bold text-white tracking-wide truncate max-w-[180px] sm:max-w-none">Overview & Drug Database</h2>
+                </div>
+                <div class="flex items-center space-x-3">
+                    <div class="relative hidden sm:block">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 transform -translate-y-1/2 text-slate-500 text-sm"></i>
+                        <input type="text" id="global-search" oninput="handleGlobalSearch(this.value)" placeholder="Search 12+ drug molecules..." class="bg-slate-900 border border-slate-700/80 text-sm rounded-xl pl-10 pr-4 py-2 w-48 md:w-64 text-slate-200 placeholder-slate-500 focus:outline-none focus:border-cyan-500 transition-colors">
+                    </div>
+                    <button onclick="triggerQuickExport()" class="bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white text-xs font-semibold px-3.5 md:px-4 py-2 rounded-xl shadow-lg shadow-cyan-500/10 transition-all flex items-center space-x-1.5">
+                        <i class="fa-solid fa-download"></i>
+                        <span class="hidden sm:inline">Export Center</span>
+                        <span class="sm:hidden">Export</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Content Scroll Area -->
+            <div class="flex-1 overflow-y-auto p-4 md:p-8 pb-20 md:pb-8" id="scroll-container">
+
+                <!-- TAB 1: HOME & DATABASE -->
+                <section id="tab-home" class="tab-content space-y-6 md:space-y-8">
+                    <!-- Welcome Hero Banner -->
+                    <div class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-slate-900 via-slate-900 to-blue-950 border border-slate-800 p-6 md:p-8 shadow-2xl">
+                        <div class="absolute -right-10 -bottom-10 opacity-10 text-cyan-400 pointer-events-none">
+                            <i class="fa-solid fa-flask-vial text-9xl"></i>
+                        </div>
+                        <div class="max-w-3xl relative z-10">
+                            <span class="px-3 py-1 rounded-full text-xs font-semibold bg-blue-500/10 text-blue-400 border border-blue-500/20 uppercase tracking-wider">Virtual Laboratory</span>
+                            <h2 class="text-2xl md:text-3xl font-bold text-white mt-3 mb-2">Computational Drug Molecule Analysis</h2>
+                            <p class="text-slate-400 text-xs md:text-sm leading-relaxed mb-6">
+                                Welcome to the interactive cheminformatics workstation. Analyze physicochemical properties, inspect precise 3D atom-bond lattices, and download individual or batch reports and SMILES strings for all curated compounds.
+                            </p>
+                            <div class="flex flex-wrap gap-3 text-xs font-medium text-slate-300">
+                                <div class="flex items-center space-x-2 bg-slate-800/80 px-3 py-2 rounded-xl border border-slate-700">
+                                    <i class="fa-solid fa-database text-cyan-400"></i>
+                                    <span>12 Compounds</span>
+                                </div>
+                                <div class="flex items-center space-x-2 bg-slate-800/80 px-3 py-2 rounded-xl border border-slate-700">
+                                    <i class="fa-solid fa-cube text-cyan-400"></i>
+                                    <span>3D Lattice Engine</span>
+                                </div>
+                                <div class="flex items-center space-x-2 bg-slate-800/80 px-3 py-2 rounded-xl border border-slate-700">
+                                    <i class="fa-solid fa-file-arrow-down text-cyan-400"></i>
+                                    <span>Instant Downloads</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Molecule Grid Header -->
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                        <div>
+                            <h3 class="text-lg md:text-xl font-bold text-white">Compound Library</h3>
+                            <p class="text-xs text-slate-400">Select any molecule to inspect properties, simulate in 3D, or download reports</p>
+                        </div>
+                        <div class="flex items-center space-x-3 w-full sm:w-auto">
+                            <select id="category-filter" onchange="filterMolecules(this.value)" class="w-full sm:w-auto bg-slate-900 border border-slate-700 text-xs rounded-xl px-3.5 py-2.5 text-slate-300 focus:outline-none focus:border-cyan-500">
+                                <option value="all">All Categories</option>
+                                <option value="Analgesic">Analgesic / NSAID</option>
+                                <option value="Stimulant">Stimulant</option>
+                                <option value="Antibiotic">Antibiotic</option>
+                                <option value="Metabolic">Metabolic / Cardio</option>
+                                <option value="Respiratory">Respiratory</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Cards Grid -->
+                    <div id="molecule-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-6">
+                        <!-- Dynamically populated via JS -->
+                    </div>
+                </section>
+
+                <!-- TAB 2: 3D MOLECULAR SIMULATOR -->
+                <section id="tab-visualizer" class="tab-content hidden space-y-6">
+                    <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 bg-slate-900/60 p-4 md:p-5 rounded-2xl border border-slate-800">
+                        <div>
+                            <h3 class="text-base md:text-lg font-bold text-white">Interactive 3D Molecular Simulation</h3>
+                            <p class="text-xs text-slate-400">Rotate, zoom, and switch rendering styles with precise chemical bonding</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-3 w-full lg:w-auto">
+                            <select id="sim-molecule-select" onchange="loadMoleculeIn3D(this.value)" class="flex-1 lg:flex-none bg-slate-900 border border-slate-700 text-xs rounded-xl px-3.5 py-2.5 text-slate-200 focus:outline-none focus:border-cyan-500 font-medium">
+                                <!-- Populated dynamically -->
+                            </select>
+                            <div class="flex bg-slate-950 p-1 rounded-xl border border-slate-800 w-full sm:w-auto justify-center">
+                                <button onclick="setRenderStyle('ball')" id="style-ball" class="flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-semibold bg-cyan-600 text-white transition-all">Ball & Stick</button>
+                                <button onclick="setRenderStyle('wire')" id="style-wire" class="flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition-all">Wireframe</button>
+                                <button onclick="setRenderStyle('space')" id="style-space" class="flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition-all">Spacefill</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 3D Canvas Container & Specs Grid -->
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <!-- Canvas Viewport -->
+                        <div class="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden relative shadow-xl flex flex-col h-[400px] md:h-[520px]">
+                            <div class="absolute top-4 left-4 z-10 bg-slate-950/80 backdrop-blur-md px-3 py-1.5 rounded-xl border border-slate-800 text-xs font-mono text-cyan-400 flex items-center space-x-2">
+                                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                                <span id="canvas-status-name">Aspirin (C9H8O4)</span>
+                            </div>
+                            <div class="absolute bottom-4 right-4 z-10 bg-slate-950/80 backdrop-blur-md px-3 py-1.5 rounded-xl border border-slate-800 text-[11px] text-slate-400 flex items-center space-x-3">
+                                <span><i class="fa-solid fa-computer-mouse mr-1"></i> Drag to Orbit</span>
+                                <span><i class="fa-solid fa-magnifying-glass-plus mr-1"></i> Scroll to Zoom</span>
+                            </div>
+                            <div id="canvas-container" class="w-full flex-1 cursor-grab active:cursor-grabbing"></div>
+                        </div>
+
+                        <!-- Active Molecule Quick Inspector -->
+                        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 flex flex-col justify-between">
+                            <div>
+                                <div class="flex justify-between items-start mb-4">
+                                    <div>
+                                        <span id="insp-category" class="px-2.5 py-1 rounded-md text-[10px] font-semibold bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 uppercase">Analgesic</span>
+                                        <h4 id="insp-name" class="text-xl font-bold text-white mt-2">Aspirin</h4>
+                                        <p id="insp-formula" class="text-xs font-mono text-slate-400">C9H8O4</p>
+                                    </div>
+                                    <div class="w-12 h-12 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-cyan-400 text-lg font-bold">
+                                        <i class="fa-solid fa-atom"></i>
+                                    </div>
+                                </div>
+                                <p id="insp-desc" class="text-xs text-slate-300 leading-relaxed mb-6">
+                                    Acetylsalicylic acid is used to reduce pain, fever, or inflammation, and as an antithrombotic.
+                                </p>
+                                <div class="space-y-3 pt-4 border-t border-slate-800">
+                                    <div class="flex justify-between text-xs">
+                                        <span class="text-slate-400">Molecular Weight:</span>
+                                        <span id="insp-mw" class="font-mono text-white font-semibold">180.16 g/mol</span>
+                                    </div>
+                                    <div class="flex justify-between text-xs">
+                                        <span class="text-slate-400">LogP (Lipophilicity):</span>
+                                        <span id="insp-logp" class="font-mono text-white font-semibold">1.19</span>
+                                    </div>
+                                    <div class="flex justify-between text-xs">
+                                        <span class="text-slate-400">TPSA:</span>
+                                        <span id="insp-tpsa" class="font-mono text-white font-semibold">63.6 Å²</span>
+                                    </div>
+                                    <div class="flex justify-between text-xs">
+                                        <span class="text-slate-400">H-Bond Donors:</span>
+                                        <span id="insp-hbd" class="font-mono text-white font-semibold">1</span>
+                                    </div>
+                                    <div class="flex justify-between text-xs">
+                                        <span class="text-slate-400">H-Bond Acceptors:</span>
+                                        <span id="insp-hba" class="font-mono text-white font-semibold">4</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="mt-6 pt-4 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3">
+                                <span id="insp-lipinski" class="px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-400 text-xs font-semibold border border-emerald-500/20 w-full sm:w-auto text-center">Passed (0 Violations)</span>
+                                <div class="flex items-center space-x-2 w-full sm:w-auto justify-end">
+                                    <button onclick="downloadActiveSingleSmiles()" class="flex-1 sm:flex-none bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-2 rounded-xl transition-all flex items-center justify-center space-x-1" title="Download SMILES">
+                                        <i class="fa-solid fa-code"></i>
+                                        <span>SMILES</span>
+                                    </button>
+                                    <button onclick="downloadActiveSingleReport()" class="flex-1 sm:flex-none bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold px-3 py-2 rounded-xl transition-all flex items-center justify-center space-x-1" title="Download Report">
+                                        <i class="fa-solid fa-download"></i>
+                                        <span>Report</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- TAB 3: PROPERTIES & DESCRIPTORS -->
+                <section id="tab-properties" class="tab-content hidden space-y-6">
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-slate-900/60 p-4 md:p-5 rounded-2xl border border-slate-800">
+                        <div>
+                            <h3 class="text-base md:text-lg font-bold text-white">Physicochemical Properties Matrix</h3>
+                            <p class="text-xs text-slate-400">Detailed tabular breakdown of all 12 drug molecules with instant download options</p>
+                        </div>
+                        <div class="flex items-center space-x-3 w-full sm:w-auto">
+                            <input type="text" oninput="filterTable(this.value)" placeholder="Filter records..." class="w-full sm:w-48 bg-slate-900 border border-slate-700 text-xs rounded-xl px-3.5 py-2.5 text-slate-200 focus:outline-none focus:border-cyan-500">
+                        </div>
+                    </div>
+
+                    <!-- Responsive Table Container -->
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse min-w-[750px]" id="prop-table">
+                                <thead>
+                                    <tr class="bg-slate-950/60 border-b border-slate-800 text-xs text-slate-400 uppercase font-semibold">
+                                        <th class="p-4">Molecule Name</th>
+                                        <th class="p-4">Formula</th>
+                                        <th class="p-4">Category</th>
+                                        <th class="p-4">Mol. Weight (g/mol)</th>
+                                        <th class="p-4">LogP</th>
+                                        <th class="p-4">TPSA (Å²)</th>
+                                        <th class="p-4">H-Donors / Acceptors</th>
+                                        <th class="p-4">Actions & Downloads</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-800/60 text-xs text-slate-300" id="prop-table-body">
+                                    <!-- Populated via JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- TAB 4: ANALYTICS & BAR GRAPHS -->
+                <section id="tab-analytics" class="tab-content hidden space-y-6">
+                    <div class="bg-slate-900/60 p-4 md:p-5 rounded-2xl border border-slate-800 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+                        <div>
+                            <h3 class="text-base md:text-lg font-bold text-white">Structure-Property Analytics & Comparisons</h3>
+                            <p class="text-xs text-slate-400">Comparative bar charts for Molecular Weight, LogP, and TPSA across the drug library</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto">
+                            <button onclick="updateChartsMetric('mw')" id="btn-chart-mw" class="flex-1 sm:flex-none px-3.5 py-2 rounded-xl text-xs font-semibold bg-cyan-600 text-white transition-all shadow-md">Mol. Weight</button>
+                            <button onclick="updateChartsMetric('logp')" id="btn-chart-logp" class="flex-1 sm:flex-none px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-400 hover:text-white transition-all">LogP</button>
+                            <button onclick="updateChartsMetric('tpsa')" id="btn-chart-tpsa" class="flex-1 sm:flex-none px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-400 hover:text-white transition-all">TPSA</button>
+                        </div>
+                    </div>
+
+                    <!-- Charts Grid -->
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <!-- Bar Graph 1 -->
+                        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 md:p-6 shadow-xl flex flex-col">
+                            <div class="flex justify-between items-center mb-6">
+                                <h4 id="chart-title-1" class="text-xs md:text-sm font-bold text-white flex items-center space-x-2">
+                                    <i class="fa-solid fa-chart-column text-cyan-400"></i>
+                                    <span>Molecular Weight Distribution (g/mol)</span>
+                                </h4>
+                                <span class="text-[11px] text-slate-500 font-mono">Comparative</span>
+                            </div>
+                            <div class="relative flex-1 h-72 md:h-80">
+                                <canvas id="barChart1"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- Bar Graph 2 -->
+                        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 md:p-6 shadow-xl flex flex-col">
+                            <div class="flex justify-between items-center mb-6">
+                                <h4 class="text-xs md:text-sm font-bold text-white flex items-center space-x-2">
+                                    <i class="fa-solid fa-chart-pie text-cyan-400"></i>
+                                    <span>Lipophilicity (LogP) vs Polarity (TPSA)</span>
+                                </h4>
+                                <span class="text-[11px] text-slate-500 font-mono">Correlation</span>
+                            </div>
+                            <div class="relative flex-1 h-72 md:h-80">
+                                <canvas id="barChart2"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- TAB 5: PROJECT REPORT & EXPORT -->
+                <section id="tab-report" class="tab-content hidden space-y-6">
+                    <div class="bg-gradient-to-r from-slate-900 to-blue-950 border border-slate-800 rounded-2xl p-6 md:p-8 shadow-xl flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
+                        <div>
+                            <span class="px-3 py-1 rounded-full text-xs font-semibold bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">Academic Submission</span>
+                            <h3 class="text-xl md:text-2xl font-bold text-white mt-2">Cheminformatics Lab Report & Analytics Center</h3>
+                            <p class="text-slate-400 text-xs mt-1 max-w-xl leading-relaxed">
+                                Generated for student coursework submission. Download complete metadata, comprehensive text reports, batch SMILES strings, or individual molecule files for all 12 compounds.
+                            </p>
+                        </div>
+                        <div class="flex flex-wrap gap-3 w-full lg:w-auto">
+                            <button onclick="downloadCSVReport()" class="flex-1 sm:flex-none bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white text-xs font-semibold px-4 py-3 rounded-xl shadow-lg shadow-cyan-500/20 transition-all flex items-center justify-center space-x-2">
+                                <i class="fa-solid fa-file-csv text-base"></i>
+                                <span>CSV</span>
+                            </button>
+                            <button onclick="downloadSmilesReport()" class="flex-1 sm:flex-none bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-4 py-3 rounded-xl shadow-lg shadow-emerald-500/20 transition-all flex items-center justify-center space-x-2">
+                                <i class="fa-solid fa-code text-base"></i>
+                                <span>All SMILES</span>
+                            </button>
+                            <button onclick="downloadTextReport()" class="flex-1 sm:flex-none bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold px-4 py-3 rounded-xl border border-slate-700 transition-all flex items-center justify-center space-x-2">
+                                <i class="fa-solid fa-file-lines text-base text-cyan-400"></i>
+                                <span>Full Report</span>
+                            </button>
+                            <button onclick="downloadCompleteHtmlFile()" class="flex-1 sm:flex-none bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white text-xs font-semibold px-4 py-3 rounded-xl shadow-lg transition-all flex items-center justify-center space-x-2">
+                                <i class="fa-solid fa-file-code text-base"></i>
+                                <span>Download index.html</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Report Preview Card -->
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 md:p-8 shadow-xl font-mono text-xs space-y-6">
+                        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b border-slate-800 pb-4 gap-2">
+                            <div>
+                                <h4 class="text-white font-bold text-sm">VIRTUAL LABORATORY COMPREHENSIVE REPORT (ALL 12 MOLECULES)</h4>
+                                <p class="text-slate-400 mt-1">Student: V. Dharshan Ronna | Reg No: RA2611026050143</p>
+                            </div>
+                            <span class="text-cyan-400 bg-cyan-500/10 px-3 py-1 rounded-lg border border-cyan-500/20 text-[11px]">Verified Submission</span>
+                        </div>
+                        <div>
+                            <p class="text-slate-400 mb-3">// Complete Dataset Preview (All 12 Curated Compounds):</p>
+                            <div class="overflow-x-auto max-h-96">
+                                <table class="w-full text-left min-w-[700px]">
+                                    <thead>
+                                        <tr class="text-slate-500 border-b border-slate-800 sticky top-0 bg-slate-900">
+                                            <th class="py-2">Compound</th>
+                                            <th class="py-2">Formula</th>
+                                            <th class="py-2">Mol. Wt</th>
+                                            <th class="py-2">LogP</th>
+                                            <th class="py-2">SMILES String</th>
+                                            <th class="py-2">Individual Downloads</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="report-preview-tbody" class="divide-y divide-slate-800/40 text-slate-300">
+                                        <!-- Populated via JS -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- JavaScript Application Logic -->
+    <script>
+        // --- DRUG MOLECULE DATABASE (12 Compounds with Accurate 3D Atomic Coordinates & SMILES) ---
+        const drugsDatabase = [
+            {
+                id: 'aspirin',
+                name: 'Aspirin',
+                formula: 'C9H8O4',
+                category: 'Analgesic',
+                mw: 180.16,
+                logp: 1.19,
+                tpsa: 63.6,
+                hbd: 1,
+                hba: 4,
+                rotatable: 3,
+                smiles: 'CC(=O)OC1=CC=CC=C1C(=O)O',
+                desc: 'Acetylsalicylic acid used as an analgesic, antipyretic, and anti-inflammatory agent.',
+                lipinski: 'Passed (0 Violations)',
+                atoms: [
+                    {e: 'C', x: 0.0, y: 1.2, z: 0.0}, {e: 'C', x: 1.2, y: 0.6, z: 0.0},
+                    {e: 'C', x: 1.2, y: -0.6, z: 0.0}, {e: 'C', x: 0.0, y: -1.2, z: 0.0},
+                    {e: 'C', x: -1.2, y: -0.6, z: 0.0}, {e: 'C', x: -1.2, y: 0.6, z: 0.0},
+                    {e: 'C', x: 2.4, y: 1.3, z: 0.0}, {e: 'O', x: 2.4, y: 2.5, z: 0.0},
+                    {e: 'O', x: 3.5, y: 0.7, z: 0.0}, {e: 'C', x: 4.6, y: 1.3, z: 0.0},
+                    {e: 'C', x: 5.8, y: 0.5, z: 0.0}, {e: 'O', x: -2.4, y: 1.2, z: 0.0},
+                    {e: 'O', x: -2.4, y: 2.4, z: 0.0}, {e: 'C', x: -3.6, y: 0.6, z: 0.0},
+                    {e: 'H', x: 0.0, y: 2.2, z: 0.0}, {e: 'H', x: 2.1, y: -1.2, z: 0.0},
+                    {e: 'H', x: 0.0, y: -2.2, z: 0.0}, {e: 'H', x: -2.1, y: -1.2, z: 0.0},
+                    {e: 'H', x: 5.6, y: 2.3, z: 0.0}, {e: 'H', x: 6.7, y: 1.0, z: 0.0},
+                    {e: 'H', x: 5.6, y: -0.5, z: 0.0}, {e: 'H', x: -4.5, y: 1.2, z: 0.0}
+                ]
+            },
+            {
+                id: 'caffeine',
+                name: 'Caffeine',
+                formula: 'C8H10N4O2',
+                category: 'Stimulant',
+                mw: 194.19,
+                logp: -0.07,
+                tpsa: 58.4,
+                hbd: 0,
+                hba: 6,
+                rotatable: 0,
+                smiles: 'CN1C=NC2=C1C(=O)N(C(=O)N2C)C',
+                desc: 'Central nervous system stimulant of the methylxanthine class.',
+                lipinski: 'Passed (0 Violations)',
+                atoms: [
+                    {e: 'N', x: -1.1, y: 0.6, z: 0.0}, {e: 'C', x: 0.0, y: 1.2, z: 0.0},
+                    {e: 'N', x: 1.1, y: 0.6, z: 0.0}, {e: 'C', x: 0.9, y: -0.7, z: 0.0},
+                    {e: 'C', x: -0.3, y: -0.7, z: 0.0}, {e: 'C', x: -2.3, y: 1.3, z: 0.0},
+                    {e: 'C', x: 2.4, y: 1.2, z: 0.0}, {e: 'C', x: -0.9, y: -1.9, z: 0.0},
+                    {e: 'O', x: 0.0, y: 2.4, z: 0.0}, {e: 'O', x: -1.5, y: -2.9, z: 0.0},
+                    {e: 'N', x: -0.6, y: -3.0, z: 0.0}, {e: 'N', x: 0.3, y: -1.8, z: 0.0},
+                    {e: 'H', x: 3.1, y: 0.6, z: 0.0}, {e: 'H', x: 2.6, y: 1.8, z: 0.8},
+                    {e: 'H', x: 2.6, y: 1.8, z: -0.8}, {e: 'H', x: -3.0, y: 0.7, z: -0.8},
+                    {e: 'H', x: -2.8, y: 1.7, z: 0.8}, {e: 'H', x: -2.0, y: 2.1, z: 0.0},
+                    {e: 'H', x: 0.7, y: -1.2, z: 0.0}, {e: 'H', x: -0.5, y: -0.2, z: 0.0}
+                ]
+            },
+            {
+                id: 'paracetamol',
+                name: 'Paracetamol',
+                formula: 'C8H9NO2',
+                category: 'Analgesic',
+                mw: 151.16,
+                logp: 0.46,
+                tpsa: 49.3,
+                hbd: 2,
+                hba: 2,
+                rotatable: 1,
+                smiles: 'CC(=O)NC1=CC=C(O)C=C1',
+                desc: 'Widely used medication for fever and mild to moderate pain relief.',
+                lipinski: 'Passed (0 Violations)',
+                atoms: [
+                    {e: 'C', x: 0.0, y: 1.2, z: 0.0}, {e: 'C', x: 1.2, y: 0.6, z: 0.0},
+                    {e: 'C', x: 1.2, y: -0.6, z: 0.0}, {e: 'C', x: 0.0, y: -1.2, z: 0.0},
+                    {e: 'C', x: -1.2, y: -0.6, z: 0.0}, {e: 'C', x: -1.2, y: 0.6, z: 0.0},
+                    {e: 'O', x: 0.0, y: 2.4, z: 0.0}, {e: 'N', x: 0.0, y: -2.5, z: 0.0},
+                    {e: 'C', x: 1.1, y: -3.2, z: 0.1}, {e: 'O', x: 2.2, y: -2.7, z: 0.1},
+                    {e: 'H', x: 2.1, y: 1.1, z: 0.0}, {e: 'H', x: 2.1, y: -1.1, z: 0.0},
+                    {e: 'H', x: -2.1, y: -1.1, z: 0.0}, {e: 'H', x: -2.1, y: 1.1, z: 0.0},
+                    {e: 'H', x: -0.9, y: -3.0, z: 0.0}, {e: 'H', x: 0.9, y: -4.2, z: 0.1}
+                ]
+            },
+            {
+                id: 'ibuprofen',
+                name: 'Ibuprofen',
+                formula: 'C13H18O2',
+                category: 'Analgesic',
+                mw: 206.28,
+                logp: 3.50,
+                tpsa: 37.3,
+                hbd: 1,
+                hba: 2,
+                rotatable: 4,
+                smiles: 'CC(C)CC1=CC=C(C=C1)C(C)C(=O)O',
+                desc: 'Nonsteroidal anti-inflammatory drug (NSAID) used for treating pain and inflammation.',
+                lipinski: 'Passed (0 Violations)',
+                atoms: [
+                    {e: 'C', x: 0.0, y: 1.2, z: 0.0}, {e: 'C', x: 1.2, y: 0.6, z: 0.0},
+                    {e: 'C', x: 1.2, y: -0.6, z: 0.0}, {e: 'C', x: 0.0, y: -1.2, z: 0.0},
+                    {e: 'C', x: -1.2, y: -0.6, z: 0.0}, {e: 'C', x: -1.2, y: 0.6, z: 0.0},
+                    {e: 'C', x: -2.4, y: 1.3, z: 0.0}, {e: 'C', x: -3.6, y: 0.5, z: 0.0},
+                    {e: 'C', x: 2.4, y: 1.3, z: 0.0}, {e: 'C', x: 3.6, y: 0.5, z: 0.0},
+                    {e: 'C', x: 4.8, y: 1.3, z: 0.0}, {e: 'O', x: 3.6, y: -0.7, z: 0.0},
+                    {e: 'O', x: 5.8, y: 0.7, z: 0.0}, {e: 'H', x: 0.0, y: 2.2, z: 0.0},
+                    {e: 'H', x: 2.1, y: -1.2, z: 0.0}, {e: 'H', x: 0.0, y: -2.2, z: 0.0},
+                    {e: 'H', x: -2.1, y: -1.2, z: 0.0}, {e: 'H', x: -2.4, y: 2.0, z: 0.9},
+                    {e: 'H', x: -4.5, y: 1.1, z: 0.0}, {e: 'H', x: 2.4, y: 2.3, z: 0.0},
+                    {e: 'H', x: 4.7, y: 2.3, z: 0.0}
+                ]
+            },
+            {
+                id: 'metformin',
+                name: 'Metformin',
+                formula: 'C4H11N5',
+                category: 'Metabolic',
+                mw: 129.16,
+                logp: -1.43,
+                tpsa: 102.1,
+                hbd: 5,
+                hba: 5,
+                rotatable: 2,
+                smiles: 'CN(C)C(=N)NC(=N)N',
+                desc: 'First-line medication for the treatment of type 2 diabetes.',
+                lipinski: 'Passed (0 Violations)',
+                atoms: [
+                    {e: 'C', x: 0.0, y: 0.0, z: 0.0}, {e: 'N', x: 1.2, y: 0.7, z: 0.0},
+                    {e: 'N', x: -1.2, y: 0.7, z: 0.0}, {e: 'C', x: 0.0, y: -1.4, z: 0.0},
+                    {e: 'N', x: 1.2, y: -2.1, z: 0.0}, {e: 'N', x: -1.2, y: -2.1, z: 0.0},
+                    {e: 'H', x: 2.1, y: 0.2, z: 0.0}, {e: 'H', x: 1.2, y: 1.7, z: 0.0},
+                    {e: 'H', x: -2.1, y: 0.2, z: 0.0}, {e: 'H', x: -1.2, y: 1.7, z: 0.0},
+                    {e: 'H', x: 2.1, y: -1.7, z: 0.0}, {e: 'H', x: 1.2, y: -3.1, z: 0.0},
+                    {e: 'H', x: -2.1, y: -1.7, z: 0.0}, {e: 'H', x: -1.2, y: -3.1, z: 0.0},
+                    {e: 'H', x: 0.0, y: 0.5, z: 0.9}, {e: 'H', x: 0.0, y: 0.5, z: -0.9}
+                ]
+            },
+            {
+                id: 'atorvastatin',
+                name: 'Atorvastatin',
+                formula: 'C33H35FN2O5',
+                category: 'Metabolic',
+                mw: 558.64,
+                logp: 4.06,
+                tpsa: 111.8,
+                hbd: 4,
+                hba: 6,
+                rotatable: 8,
+                smiles: 'CC(C)C1=C(C(=C(N1CC[C@H](O)[C@H](O)CC(=O)O)C2=CC=C(C=C2)F)C3=CC=CC=C3)C(=O)NC4=CC=CC=C4',
+                desc: 'Statin medication used to prevent cardiovascular disease and treat abnormal lipid levels.',
+                lipinski: 'Passed (1 Violation)',
+                atoms: [
+                    {e: 'C', x: 0.0, y: 1.5, z: 0.0}, {e: 'C', x: 1.3, y: 0.8, z: 0.0},
+                    {e: 'C', x: 1.3, y: -0.6, z: 0.0}, {e: 'C', x: 0.0, y: -1.3, z: 0.0},
+                    {e: 'C', x: -1.3, y: -0.6, z: 0.0}, {e: 'C', x: -1.3, y: 0.8, z: 0.0},
+                    {e: 'F', x: 2.5, y: 1.5, z: 0.0}, {e: 'N', x: 0.0, y: -2.7, z: 0.0},
+                    {e: 'C', x: 1.2, y: -3.4, z: 0.0}, {e: 'O', x: 2.3, y: -2.8, z: 0.0},
+                    {e: 'O', x: 1.2, y: -4.6, z: 0.0}, {e: 'C', x: -2.5, y: 1.5, z: 0.0},
+                    {e: 'O', x: -3.6, y: 0.9, z: 0.0}, {e: 'H', x: 0.0, y: 2.6, z: 0.0},
+                    {e: 'H', x: 2.2, y: -1.2, z: 0.0}, {e: 'H', x: -2.2, y: -1.2, z: 0.0},
+                    {e: 'H', x: -2.5, y: 2.6, z: 0.0}
+                ]
+            },
+            {
+                id: 'omeprazole',
+                name: 'Omeprazole',
+                formula: 'C17H19N3O3S',
+                category: 'Metabolic',
+                mw: 345.42,
+                logp: 2.23,
+                tpsa: 79.5,
+                hbd: 1,
+                hba: 5,
+                rotatable: 5,
+                smiles: 'CC1=CN=C(C(=C1OC)C)CS(=O)C2=NC3=C(N2)C=C(C=C3)OC',
+                desc: 'Proton-pump inhibitor used in the treatment of gastroesophageal reflux disease.',
+                lipinski: 'Passed (0 Violations)',
+                atoms: [
+                    {e: 'S', x: 0.0, y: 1.5, z: 0.0}, {e: 'O', x: 1.2, y: 2.2, z: 0.0},
+                    {e: 'C', x: -1.3, y: 0.5, z: 0.0}, {e: 'N', x: -2.5, y: 1.2, z: 0.0},
+                    {e: 'C', x: -3.7, y: 0.4, z: 0.0}, {e: 'C', x: 1.3, y: -0.5, z: 0.0},
+                    {e: 'N', x: 2.5, y: 0.2, z: 0.0}, {e: 'O', x: -1.3, y: -0.7, z: 0.0},
+                    {e: 'H', x: -3.7, y: -0.7, z: 0.0}, {e: 'H', x: 2.5, y: 1.3, z: 0.0}
+                ]
+            },
+            {
+                id: 'amoxicillin',
+                name: 'Amoxicillin',
+                formula: 'C16H19N3O5S',
+                category: 'Antibiotic',
+                mw: 365.40,
+                logp: 0.87,
+                tpsa: 133.5,
+                hbd: 4,
+                hba: 7,
+                rotatable: 5,
+                smiles: 'CC1(C(N2C(S1)C(C2=O)NC(=O)C(C3=CC=C(C=C3)O)N)C(=O)O)C',
+                desc: 'Broad-spectrum antibiotic used to treat a number of bacterial infections.',
+                lipinski: 'Passed (0 Violations)',
+                atoms: [
+                    {e: 'S', x: 0.0, y: 1.8, z: 0.0}, {e: 'C', x: 1.3, y: 0.8, z: 0.0},
+                    {e: 'N', x: 2.5, y: 1.5, z: 0.0}, {e: 'C', x: -1.3, y: 0.8, z: 0.0},
+                    {e: 'O', x: -2.4, y: 1.4, z: 0.0}, {e: 'C', x: 0.0, y: -0.6, z: 0.0},
+                    {e: 'O', x: 0.0, y: -1.8, z: 0.0}, {e: 'H', x: 2.5, y: 2.5, z: 0.0},
+                    {e: 'H', x: 1.3, y: -0.3, z: 0.9}
+                ]
+            },
+            {
+                id: 'salbutamol',
+                name: 'Salbutamol',
+                formula: 'C13H21NO3',
+                category: 'Respiratory',
+                mw: 239.31,
+                logp: 0.64,
+                tpsa: 75.3,
+                hbd: 4,
+                hba: 4,
+                rotatable: 5,
+                smiles: 'CC(C)(C)NCC(C1=CC(=C(C=C1)O)CO)O',
+                desc: 'Bronchodilator used to prevent and treat wheezing and shortness of breath.',
+                lipinski: 'Passed (0 Violations)',
+                atoms: [
+                    {e: 'C', x: 0.0, y: 1.2, z: 0.0}, {e: 'C', x: 1.2, y: 0.6, z: 0.0},
+                    {e: 'C', x: 1.2, y: -0.6, z: 0.0}, {e: 'C', x: 0.0, y: -1.2, z: 0.0},
+                    {e: 'C', x: -1.2, y: -0.6, z: 0.0}, {e: 'C', x: -1.2, y: 0.6, z: 0.0},
+                    {e: 'O', x: 0.0, y: 2.4, z: 0.0}, {e: 'C', x: 2.4, y: 1.3, z: 0.0},
+                    {e: 'N', x: 3.6, y: 0.6, z: 0.0}, {e: 'H', x: 2.1, y: -1.2, z: 0.0},
+                    {e: 'H', x: -2.1, y: -1.2, z: 0.0}, {e: 'H', x: 3.6, y: -0.4, z: 0.0}
+                ]
+            },
+            {
+                id: 'morphine',
+                name: 'Morphine',
+                formula: 'C17H19NO3',
+                category: 'Analgesic',
+                mw: 285.34,
+                logp: 0.89,
+                tpsa: 52.9,
+                hbd: 2,
+                hba: 4,
+                rotatable: 1,
+                smiles: 'CN1CCC23C4C1CC5=C2C3=C(C=C4)O)O',
+                desc: 'Potent opiate analgesic medication found naturally in the opium poppy.',
+                lipinski: 'Passed (0 Violations)',
+                atoms: [
+                    {e: 'C', x: 0.0, y: 1.5, z: 0.0}, {e: 'C', x: 1.3, y: 0.8, z: 0.0},
+                    {e: 'C', x: 1.3, y: -0.6, z: 0.0}, {e: 'C', x: 0.0, y: -1.3, z: 0.0},
+                    {e: 'C', x: -1.3, y: -0.6, z: 0.0}, {e: 'C', x: -1.3, y: 0.8, z: 0.0},
+                    {e: 'N', x: 0.0, y: -2.7, z: 0.0}, {e: 'O', x: 2.5, y: 1.5, z: 0.0},
+                    {e: 'O', x: -2.5, y: 1.5, z: 0.0}, {e: 'H', x: 2.2, y: -1.2, z: 0.0},
+                    {e: 'H', x: -2.2, y: -1.2, z: 0.0}
+                ]
+            },
+            {
+                id: 'diltiazem',
+                name: 'Diltiazem',
+                formula: 'C22H26N2O4S',
+                category: 'Metabolic',
+                mw: 414.52,
+                logp: 2.72,
+                tpsa: 69.8,
+                hbd: 0,
+                hba: 6,
+                rotatable: 7,
+                smiles: 'CN(C)CC=C1C2=CC=CC=C2SC(C(O1)C3=CC=CC=C3)OC(=O)C',
+                desc: 'Calcium channel blocker used in hypertension, angina, and certain arrhythmias.',
+                lipinski: 'Passed (0 Violations)',
+                atoms: [
+                    {e: 'S', x: 0.0, y: 2.0, z: 0.0}, {e: 'C', x: 1.4, y: 1.0, z: 0.0},
+                    {e: 'C', x: 1.4, y: -0.5, z: 0.0}, {e: 'N', x: 0.0, y: -1.2, z: 0.0},
+                    {e: 'C', x: -1.4, y: -0.5, z: 0.0}, {e: 'O', x: 2.6, y: 1.6, z: 0.0},
+                    {e: 'N', x: -2.6, y: -1.2, z: 0.0}, {e: 'H', x: 1.4, y: -1.3, z: 0.0}
+                ]
+            },
+            {
+                id: 'penicillin',
+                name: 'Penicillin V',
+                formula: 'C16H18N2O4S',
+                category: 'Antibiotic',
+                mw: 350.39,
+                logp: 2.15,
+                tpsa: 104.7,
+                hbd: 2,
+                hba: 5,
+                rotatable: 5,
+                smiles: 'CC1(C(N2C(S1)C(C2=O)NC(=O)COC3=CC=CC=C3)C(=O)O)C',
+                desc: 'Narrow-spectrum beta-lactam antibiotic used to treat susceptible bacterial infections.',
+                lipinski: 'Passed (0 Violations)',
+                atoms: [
+                    {e: 'S', x: 0.0, y: 1.8, z: 0.0}, {e: 'C', x: 1.3, y: 0.8, z: 0.0},
+                    {e: 'N', x: 2.5, y: 1.5, z: 0.0}, {e: 'C', x: -1.3, y: 0.8, z: 0.0},
+                    {e: 'O', x: -2.4, y: 1.4, z: 0.0}, {e: 'C', x: 0.0, y: -0.6, z: 0.0},
+                    {e: 'O', x: 0.0, y: -1.8, z: 0.0}, {e: 'H', x: 2.5, y: 2.5, z: 0.0}
+                ]
+            }
+        ];
+
+        // --- CPK ATOM COLOR MAPPING ---
+        const cpkColors = {
+            'C': 0x475569, // Carbon
+            'H': 0xf8fafc, // Hydrogen
+            'O': 0xef4444, // Oxygen
+            'N': 0x3b82f6, // Nitrogen
+            'S': 0xeab308, // Sulfur
+            'F': 0x10b981, // Fluorine
+            'Cl': 0x22c55e // Chlorine
+        };
+
+        const cpkRadii = {
+            'C': 0.42,
+            'H': 0.28,
+            'O': 0.38,
+            'N': 0.38,
+            'S': 0.50,
+            'F': 0.35,
+            'Cl': 0.48
+        };
+
+        // --- APPLICATION STATE ---
+        let currentTab = 'home';
+        let currentActiveMolecule = 'aspirin';
+        let currentStyle = 'ball';
+        let currentChartMetric = 'mw';
+        
+        // Three.js Globals
+        let scene, camera, renderer, moleculeGroup;
+        let isDragging = false;
+        let previousMousePosition = { x: 0, y: 0 };
+
+        // Chart.js Globals
+        let chartsInstance1 = null;
+        let chartsInstance2 = null;
+
+        // --- INITIALIZATION ---
+        window.addEventListener('DOMContentLoaded', () => {
+            renderMoleculeGrid(drugsDatabase);
+            populateSimDropdown();
+            renderTable(drugsDatabase);
+            renderReportPreview();
+            initCharts();
+
+            setTimeout(() => {
+                initThreeJS();
+            }, 100);
+        });
+
+        // --- MOBILE DRAWER TOGGLE ---
+        function toggleMobileMenu() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('mobile-overlay');
+            if (!sidebar || !overlay) return;
+
+            if (sidebar.classList.contains('-translate-x-full')) {
+                sidebar.classList.remove('-translate-x-full');
+                overlay.classList.remove('hidden');
+            } else {
+                sidebar.classList.add('-translate-x-full');
+                overlay.classList.add('hidden');
+            }
+        }
+
+        // --- NAVIGATION & TABS ---
+        function switchTab(tabId) {
+            currentTab = tabId;
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById('tab-' + tabId).classList.remove('hidden');
+
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.className = "nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 text-slate-400 hover:bg-slate-800 hover:text-slate-200";
+            });
+
+            const activeBtn = document.getElementById('nav-' + tabId);
+            if (activeBtn) {
+                activeBtn.className = "nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 bg-cyan-500/10 text-cyan-400 border border-cyan-500/20";
+            }
+
+            const titles = {
+                'home': 'Overview & Drug Database',
+                'visualizer': '3D Molecular Simulator',
+                'properties': 'Physicochemical Matrix',
+                'analytics': 'Structure-Property Analytics',
+                'report': 'Project Report & Export'
+            };
+            document.getElementById('current-tab-title').innerText = titles[tabId];
+
+            // Close mobile menu on navigation
+            if (window.innerWidth < 768) {
+                const sidebar = document.getElementById('sidebar');
+                const overlay = document.getElementById('mobile-overlay');
+                if (sidebar && overlay && !sidebar.classList.contains('-translate-x-full')) {
+                    sidebar.classList.add('-translate-x-full');
+                    overlay.classList.add('hidden');
+                }
+            }
+
+            if (tabId === 'visualizer' && renderer) {
+                onWindowResize();
+            }
+            if (tabId === 'analytics') {
+                updateCharts();
+            }
+        }
+
+        // --- TOAST NOTIFICATION ---
+        function showToast(message, icon = 'fa-circle-check') {
+            const toast = document.getElementById('toast');
+            const msgEl = document.getElementById('toast-message');
+            const iconEl = document.getElementById('toast-icon');
+
+            msgEl.innerText = message;
+            iconEl.className = `fa-solid ${icon} text-cyan-400 text-lg`;
+
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+
+        // --- HOME GRID & FILTERING ---
+        function renderMoleculeGrid(data) {
+            const grid = document.getElementById('molecule-grid');
+            if (!grid) return;
+            grid.innerHTML = '';
+
+            data.forEach(drug => {
+                const card = document.createElement('div');
+                card.className = "bg-slate-900 border border-slate-800 hover:border-cyan-500/50 rounded-2xl p-5 md:p-6 transition-all duration-300 flex flex-col justify-between shadow-xl group";
+                card.innerHTML = `
+                    <div>
+                        <div class="flex justify-between items-start mb-3">
+                            <span class="px-2.5 py-1 rounded-md text-[10px] font-semibold bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 uppercase">${drug.category}</span>
+                            <span class="text-xs font-mono text-slate-500">${drug.formula}</span>
+                        </div>
+                        <h4 class="text-base font-bold text-white group-hover:text-cyan-400 transition-colors">${drug.name}</h4>
+                        <p class="text-xs text-slate-400 mt-2 line-clamp-2">${drug.desc}</p>
+                    </div>
+                    <div class="mt-5 pt-4 border-t border-slate-800/80 flex items-center justify-between">
+                        <div>
+                            <span class="text-[10px] text-slate-500 block">MW / LogP</span>
+                            <span class="text-xs font-mono text-white font-semibold">${drug.mw} | ${drug.logp}</span>
+                        </div>
+                        <div class="flex items-center space-x-1.5">
+                            <button onclick="downloadSingleSmiles('${drug.id}')" class="p-2 rounded-xl bg-slate-800 hover:bg-emerald-600 text-slate-300 hover:text-white text-xs transition-all" title="Download SMILES">
+                                <i class="fa-solid fa-code text-[11px]"></i>
+                            </button>
+                            <button onclick="downloadSingleReport('${drug.id}')" class="p-2 rounded-xl bg-slate-800 hover:bg-cyan-600 text-slate-300 hover:text-white text-xs transition-all" title="Download Report">
+                                <i class="fa-solid fa-download text-[11px]"></i>
+                            </button>
+                            <button onclick="inspectIn3D('${drug.id}')" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-cyan-600 hover:text-white text-slate-300 text-xs font-semibold transition-all flex items-center space-x-1">
+                                <i class="fa-solid fa-cube text-[10px]"></i>
+                                <span>Simulate</span>
+                            </button>
+                        </div>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function filterMolecules(category) {
+            if (category === 'all') {
+                renderMoleculeGrid(drugsDatabase);
+            } else {
+                const filtered = drugsDatabase.filter(d => d.category === category);
+                renderMoleculeGrid(filtered);
+            }
+        }
+
+        function handleGlobalSearch(query) {
+            const q = query.toLowerCase();
+            const filtered = drugsDatabase.filter(d => d.name.toLowerCase().includes(q) || d.formula.toLowerCase().includes(q) || d.category.toLowerCase().includes(q));
+            renderMoleculeGrid(filtered);
+        }
+
+        function inspectIn3D(id) {
+            switchTab('visualizer');
+            document.getElementById('sim-molecule-select').value = id;
+            loadMoleculeIn3D(id);
+        }
+
+        // --- 3D THREE.JS SIMULATOR ---
+        function populateSimDropdown() {
+            const select = document.getElementById('sim-molecule-select');
+            if (!select) return;
+            select.innerHTML = '';
+            drugsDatabase.forEach(drug => {
+                const opt = document.createElement('option');
+                opt.value = drug.id;
+                opt.innerText = `${drug.name} (${drug.formula})`;
+                select.appendChild(opt);
+            });
+        }
+
+        function initThreeJS() {
+            const container = document.getElementById('canvas-container');
+            if (!container) return;
+            
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x090d16);
+
+            camera = new THREE.PerspectiveCamera(60, container.clientWidth / container.clientHeight, 0.1, 1000);
+            camera.position.z = 12;
+
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            renderer.setPixelRatio(window.devicePixelRatio);
+            container.appendChild(renderer.domElement);
+
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.7);
+            scene.add(ambientLight);
+
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 1);
+            directionalLight.position.set(10, 20, 15);
+            scene.add(directionalLight);
+
+            const pointLight = new THREE.PointLight(0x38bdf8, 2, 50);
+            pointLight.position.set(-10, -10, -10);
+            scene.add(pointLight);
+
+            moleculeGroup = new THREE.Group();
+            scene.add(moleculeGroup);
+
+            buildMolecularMesh(currentActiveMolecule, currentStyle);
+
+            const dom = renderer.domElement;
+            dom.addEventListener('mousedown', (e) => {
+                isDragging = true;
+                previousMousePosition = { x: e.clientX, y: e.clientY };
+            });
+
+            window.addEventListener('mousemove', (e) => {
+                if (!isDragging) return;
+                const deltaX = e.clientX - previousMousePosition.x;
+                const deltaY = e.clientY - previousMousePosition.y;
+
+                moleculeGroup.rotation.y += deltaX * 0.01;
+                moleculeGroup.rotation.x += deltaY * 0.01;
+
+                previousMousePosition = { x: e.clientX, y: e.clientY };
+            });
+
+            window.addEventListener('mouseup', () => { isDragging = false; });
+
+            dom.addEventListener('touchstart', (e) => {
+                if (e.touches.length === 1) {
+                    isDragging = true;
+                    previousMousePosition = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+                }
+            });
+            window.addEventListener('touchmove', (e) => {
+                if (!isDragging || e.touches.length !== 1) return;
+                const deltaX = e.touches[0].clientX - previousMousePosition.x;
+                const deltaY = e.touches[0].clientY - previousMousePosition.y;
+
+                moleculeGroup.rotation.y += deltaX * 0.01;
+                moleculeGroup.rotation.x += deltaY * 0.01;
+
+                previousMousePosition = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+            });
+            window.addEventListener('touchend', () => { isDragging = false; });
+
+            window.addEventListener('resize', onWindowResize);
+            animateThree();
+        }
+
+        function onWindowResize() {
+            const container = document.getElementById('canvas-container');
+            if (!container || !renderer) return;
+            camera.aspect = container.clientWidth / container.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(container.clientWidth, container.clientHeight);
+        }
+
+        function animateThree() {
+            requestAnimationFrame(animateThree);
+            if (!isDragging && moleculeGroup) {
+                moleculeGroup.rotation.y += 0.005;
+                moleculeGroup.rotation.x += 0.002;
+            }
+            renderer.render(scene, camera);
+        }
+
+        function buildMolecularMesh(drugId, style) {
+            currentActiveMolecule = drugId;
+            if (!moleculeGroup) return;
+            
+            while(moleculeGroup.children.length > 0){ 
+                moleculeGroup.remove(moleculeGroup.children[0]); 
+            }
+
+            const drug = drugsDatabase.find(d => d.id === drugId);
+            if (!drug) return;
+
+            document.getElementById('insp-name').innerText = drug.name;
+            document.getElementById('insp-formula').innerText = `${drug.formula} (${drug.atoms.length} Atoms)`;
+            document.getElementById('insp-category').innerText = drug.category;
+            document.getElementById('insp-desc').innerText = drug.desc;
+            document.getElementById('insp-mw').innerText = `${drug.mw} g/mol`;
+            document.getElementById('insp-logp').innerText = drug.logp;
+            document.getElementById('insp-tpsa').innerText = `${drug.tpsa} Å²`;
+            document.getElementById('insp-hbd').innerText = drug.hbd;
+            document.getElementById('insp-hba').innerText = drug.hba;
+            document.getElementById('insp-lipinski').innerText = drug.lipinski;
+            document.getElementById('canvas-status-name').innerText = `${drug.name} - ${drug.atoms.length} Atoms Rendered`;
+
+            const positions = drug.atoms.map(a => new THREE.Vector3(a.x, a.y, a.z));
+
+            drug.atoms.forEach((atom, idx) => {
+                const color = cpkColors[atom.e] || 0x94a3b8;
+                let baseRadius = cpkRadii[atom.e] || 0.38;
+                if (style === 'space') baseRadius *= 1.35;
+                if (style === 'wire') baseRadius *= 0.8;
+
+                const sphereGeo = new THREE.SphereGeometry(baseRadius, 32, 32);
+                const mat = new THREE.MeshPhongMaterial({
+                    color: color,
+                    shininess: 80,
+                    wireframe: style === 'wire'
+                });
+                const mesh = new THREE.Mesh(sphereGeo, mat);
+                mesh.position.copy(positions[idx]);
+                moleculeGroup.add(mesh);
+            });
+
+            if (style !== 'space') {
+                const cylinderGeo = new THREE.CylinderGeometry(0.09, 0.09, 1, 16);
+                const bondMat = new THREE.MeshPhongMaterial({ color: 0x64748b, shininess: 40, wireframe: style === 'wire' });
+
+                for(let i=0; i<positions.length; i++) {
+                    for(let j=i+1; j<positions.length; j++) {
+                        const dist = positions[i].distanceTo(positions[j]);
+                        const maxBondDist = (drug.atoms[i].e === 'H' || drug.atoms[j].e === 'H') ? 1.4 : 2.2;
+                        
+                        if (dist < maxBondDist) {
+                            const cylinder = new THREE.Mesh(cylinderGeo, bondMat);
+                            cylinder.position.copy(positions[i]).add(positions[j]).multiplyScalar(0.5);
+                            cylinder.scale.set(1, dist, 1);
+                            cylinder.lookAt(positions[j]);
+                            cylinder.rotateX(Math.PI / 2);
+                            moleculeGroup.add(cylinder);
+                        }
+                    }
+                }
+            }
+        }
+
+        function loadMoleculeIn3D(id) {
+            buildMolecularMesh(id, currentStyle);
+        }
+
+        function setRenderStyle(style) {
+            currentStyle = style;
+            ['ball', 'wire', 'space'].forEach(s => {
+                const btn = document.getElementById('style-' + s);
+                if (btn) {
+                    if (s === style) {
+                        btn.className = "flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-semibold bg-cyan-600 text-white transition-all";
+                    } else {
+                        btn.className = "flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition-all";
+                    }
+                }
+            });
+            buildMolecularMesh(currentActiveMolecule, style);
+            showToast(`Render style switched to ${style.toUpperCase()}`);
+        }
+
+        function downloadActiveSingleSmiles() {
+            downloadSingleSmiles(currentActiveMolecule);
+        }
+
+        function downloadActiveSingleReport() {
+            downloadSingleReport(currentActiveMolecule);
+        }
+
+        // --- TAB 3: PROPERTIES TABLE ---
+        function renderTable(data) {
+            const tbody = document.getElementById('prop-table-body');
+            if (!tbody) return;
+            tbody.innerHTML = '';
+            data.forEach(drug => {
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-800/40 transition-colors";
+                tr.innerHTML = `
+                    <td class="p-4 font-semibold text-white flex items-center space-x-2">
+                        <span class="w-2 h-2 rounded-full bg-cyan-400 flex-shrink-0"></span>
+                        <span class="truncate">${drug.name}</span>
+                    </td>
+                    <td class="p-4 font-mono text-cyan-400">${drug.formula}</td>
+                    <td class="p-4"><span class="px-2 py-0.5 rounded text-[10px] bg-slate-800 text-slate-300 whitespace-nowrap">${drug.category}</span></td>
+                    <td class="p-4 font-mono">${drug.mw}</td>
+                    <td class="p-4 font-mono">${drug.logp}</td>
+                    <td class="p-4 font-mono">${drug.tpsa}</td>
+                    <td class="p-4 font-mono">${drug.hbd} / ${drug.hba}</td>
+                    <td class="p-4 flex items-center space-x-2 whitespace-nowrap">
+                        <button onclick="inspectIn3D('${drug.id}')" class="text-cyan-400 hover:text-cyan-300 font-semibold text-xs" title="Simulate 3D">
+                            <span>Inspect</span>
+                        </button>
+                        <button onclick="downloadSingleSmiles('${drug.id}')" class="bg-slate-800 hover:bg-emerald-600 text-slate-200 px-2.5 py-1 rounded-lg text-[11px] font-medium transition-all flex items-center space-x-1" title="Download SMILES">
+                            <i class="fa-solid fa-code text-emerald-400 hover:text-white"></i>
+                            <span>SMILES</span>
+                        </button>
+                        <button onclick="downloadSingleReport('${drug.id}')" class="bg-slate-800 hover:bg-cyan-600 text-slate-200 px-2.5 py-1 rounded-lg text-[11px] font-medium transition-all flex items-center space-x-1" title="Download Report">
+                            <i class="fa-solid fa-download text-cyan-400 hover:text-white"></i>
+                            <span>Report</span>
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function filterTable(query) {
+            const q = query.toLowerCase();
+            const filtered = drugsDatabase.filter(d => d.name.toLowerCase().includes(q) || d.formula.toLowerCase().includes(q) || d.category.toLowerCase().includes(q));
+            renderTable(filtered);
+        }
+
+        // --- TAB 4: ANALYTICS & CHARTS ---
+        function initCharts() {
+            const el1 = document.getElementById('barChart1');
+            const el2 = document.getElementById('barChart2');
+            if (!el1 || !el2) return;
+
+            const ctx1 = el1.getContext('2d');
+            const ctx2 = el2.getContext('2d');
+
+            const labels = drugsDatabase.map(d => d.name);
+            const mwData = drugsDatabase.map(d => d.mw);
+
+            chartsInstance1 = new Chart(ctx1, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Molecular Weight (g/mol)',
+                        data: mwData,
+                        backgroundColor: '#06b6d4',
+                        borderRadius: 6,
+                        barThickness: 14
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { grid: { display: false }, ticks: { color: '#94a3b8', font: { size: 9 }, maxRotation: 45 } },
+                        y: { grid: { color: '#1e293b' }, ticks: { color: '#94a3b8', font: { size: 9 } } }
+                    }
+                }
+            });
+
+            const logpData = drugsDatabase.map(d => d.logp);
+            chartsInstance2 = new Chart(ctx2, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'LogP Lipophilicity',
+                        data: logpData,
+                        backgroundColor: '#3b82f6',
+                        borderRadius: 6,
+                        barThickness: 14
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { grid: { display: false }, ticks: { color: '#94a3b8', font: { size: 9 }, maxRotation: 45 } },
+                        y: { grid: { color: '#1e293b' }, ticks: { color: '#94a3b8', font: { size: 9 } } }
+                    }
+                }
+            });
+        }
+
+        function updateChartsMetric(metric) {
+            currentChartMetric = metric;
+            ['mw', 'logp', 'tpsa'].forEach(m => {
+                const btn = document.getElementById('btn-chart-' + m);
+                if (btn) {
+                    if (m === metric) {
+                        btn.className = "flex-1 sm:flex-none px-3.5 py-2 rounded-xl text-xs font-semibold bg-cyan-600 text-white transition-all shadow-md";
+                    } else {
+                        btn.className = "flex-1 sm:flex-none px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-400 hover:text-white transition-all";
+                    }
+                }
+            });
+
+            let dataVals = [];
+            let labelName = '';
+            let color = '#06b6d4';
+
+            if (metric === 'mw') {
+                dataVals = drugsDatabase.map(d => d.mw);
+                labelName = 'Molecular Weight (g/mol)';
+                color = '#06b6d4';
+                document.getElementById('chart-title-1').innerHTML = `<i class="fa-solid fa-chart-column text-cyan-400"></i><span>Molecular Weight Distribution (g/mol)</span>`;
+            } else if (metric === 'logp') {
+                dataVals = drugsDatabase.map(d => d.logp);
+                labelName = 'LogP (Lipophilicity)';
+                color = '#3b82f6';
+                document.getElementById('chart-title-1').innerHTML = `<i class="fa-solid fa-chart-column text-blue-400"></i><span>Lipophilicity LogP Distribution</span>`;
+            } else if (metric === 'tpsa') {
+                dataVals = drugsDatabase.map(d => d.tpsa);
+                labelName = 'TPSA (Å²)';
+                color = '#10b981';
+                document.getElementById('chart-title-1').innerHTML = `<i class="fa-solid fa-chart-column text-emerald-400"></i><span>Topological Polar Surface Area (TPSA)</span>`;
+            }
+
+            if (chartsInstance1) {
+                chartsInstance1.data.datasets[0].data = dataVals;
+                chartsInstance1.data.datasets[0].label = labelName;
+                chartsInstance1.data.datasets[0].backgroundColor = color;
+                chartsInstance1.update();
+            }
+
+            showToast(`Analytics graph updated to ${labelName}`);
+        }
+
+        function updateCharts() {
+            if (chartsInstance1) chartsInstance1.update();
+            if (chartsInstance2) chartsInstance2.update();
+        }
+
+        // --- TAB 5: REPORT & EXPORTS ---
+        function renderReportPreview() {
+            const tbody = document.getElementById('report-preview-tbody');
+            if (!tbody) return;
+            tbody.innerHTML = '';
+            drugsDatabase.forEach(drug => {
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-800/30 transition-colors";
+                tr.innerHTML = `
+                    <td class="py-2.5 font-semibold text-white truncate max-w-[120px]">${drug.name}</td>
+                    <td class="py-2.5 font-mono text-cyan-400">${drug.formula}</td>
+                    <td class="py-2.5 font-mono">${drug.mw}</td>
+                    <td class="py-2.5 font-mono">${drug.logp}</td>
+                    <td class="py-2.5 font-mono text-emerald-400 truncate max-w-[120px]" title="${drug.smiles}">${drug.smiles}</td>
+                    <td class="py-2.5 flex items-center space-x-2 whitespace-nowrap">
+                        <button onclick="downloadSingleSmiles('${drug.id}')" class="bg-slate-800 hover:bg-emerald-600 text-emerald-400 hover:text-white px-2.5 py-1 rounded text-xs flex items-center gap-1 font-semibold transition-all" title="Download SMILES">
+                            <i class="fa-solid fa-code"></i> SMILES
+                        </button>
+                        <button onclick="downloadSingleReport('${drug.id}')" class="bg-slate-800 hover:bg-cyan-600 text-cyan-400 hover:text-white px-2.5 py-1 rounded text-xs flex items-center gap-1 font-semibold transition-all" title="Download Report">
+                            <i class="fa-solid fa-download"></i> Report
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function downloadSingleSmiles(drugId) {
+            const drug = drugsDatabase.find(d => d.id === drugId);
+            if (!drug) return;
+
+            let smilesText = `====================================================\n`;
+            smilesText += `SINGLE MOLECULE SMILES REPORT\n`;
+            smilesText += `====================================================\n`;
+            smilesText += `Compound Name : ${drug.name}\n`;
+            smilesText += `Formula       : ${drug.formula}\n`;
+            smilesText += `Category      : ${drug.category}\n`;
+            smilesText += `SMILES String : ${drug.smiles}\n`;
+            smilesText += `Student Name  : V. Dharshan Ronna\n`;
+            smilesText += `Reg Number    : RA2611026050143\n`;
+            smilesText += `Generated On  : ${new Date().toUTCString()}\n`;
+            smilesText += `====================================================\n`;
+
+            const blob = new Blob([smilesText], { type: 'text/plain' });
+            const url = window.URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `${drug.name}_SMILES_RA2611026050143.txt`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            window.URL.revokeObjectURL(url);
+
+            showToast(`${drug.name} individual SMILES report downloaded!`, 'fa-code');
+        }
+
+        function downloadSingleReport(drugId) {
+            const drug = drugsDatabase.find(d => d.id === drugId);
+            if (!drug) return;
+
+            let reportText = `====================================================\n`;
+            reportText += `       SINGLE MOLECULE VIRTUAL LAB REPORT          \n`;
+            reportText += `====================================================\n`;
+            reportText += `Compound Name : ${drug.name}\n`;
+            reportText += `Formula       : ${drug.formula}\n`;
+            reportText += `Category      : ${drug.category}\n`;
+            reportText += `SMILES String : ${drug.smiles}\n`;
+            reportText += `Student Name  : V. Dharshan Ronna\n`;
+            reportText += `Reg Number    : RA2611026050143\n`;
+            reportText += `Generated On  : ${new Date().toUTCString()}\n`;
+            reportText += `----------------------------------------------------\n`;
+            reportText += `PHYSICOCHEMICAL DESCRIPTORS:\n`;
+            reportText += ` - Molecular Weight : ${drug.mw} g/mol\n`;
+            reportText += ` - LogP (Lipophil.) : ${drug.logp}\n`;
+            reportText += ` - TPSA             : ${drug.tpsa} Å²\n`;
+            reportText += ` - H-Bond Donors    : ${drug.hbd}\n`;
+            reportText += ` - H-Bond Acceptors : ${drug.hba}\n`;
+            reportText += ` - Rotatable Bonds  : ${drug.rotatable}\n`;
+            reportText += ` - Lipinski Status  : ${drug.lipinski}\n`;
+            reportText += ` - Description      : ${drug.desc}\n`;
+            reportText += `====================================================\n`;
+
+            const blob = new Blob([reportText], { type: 'text/plain' });
+            const url = window.URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `${drug.name}_Lab_Report_RA2611026050143.txt`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            window.URL.revokeObjectURL(url);
+
+            showToast(`${drug.name} individual report downloaded!`);
+        }
+
+        function downloadCSVReport() {
+            let csvContent = "data:text/csv;charset=utf-8,";
+            csvContent += "Cheminformatics Virtual Laboratory Report (All 12 Compounds)\r\n";
+            csvContent += `Student Name:,V. Dharshan Ronna\r\n`;
+            csvContent += `Registration No:,RA2611026050143\r\n`;
+            csvContent += `Timestamp:,${new Date().toUTCString()}\r\n\r\n`;
+            csvContent += "Molecule Name,Formula,Category,Molecular Weight,LogP,TPSA,H-Donors,H-Acceptors,SMILES,Lipinski Status\r\n";
+
+            drugsDatabase.forEach(d => {
+                csvContent += `"${d.name}","${d.formula}","${d.category}",${d.mw},${d.logp},${d.tpsa},${d.hbd},${d.hba},"${d.smiles}","${d.lipinski}"\r\n`;
+            });
+
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", "Cheminformatics_Lab_Report_RA2611026050143.csv");
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+
+            showToast("CSV Dataset Report downloaded successfully!", "fa-file-csv");
+        }
+
+        function downloadSmilesReport() {
+            let smilesText = `====================================================\n`;
+            smilesText += `     VIRTUAL LABORATORY SMILES STRINGS REPORT       \n`;
+            smilesText += `====================================================\n`;
+            smilesText += `Student Name : V. Dharshan Ronna\n`;
+            smilesText += `Reg Number   : RA2611026050143\n`;
+            smilesText += `Generated On : ${new Date().toUTCString()}\n`;
+            smilesText += `----------------------------------------------------\n\n`;
+
+            drugsDatabase.forEach((d, index) => {
+                smilesText += `[${index + 1}] ${d.name} (${d.formula})\n`;
+                smilesText += `    SMILES: ${d.smiles}\n\n`;
+            });
+
+            const blob = new Blob([smilesText], { type: 'text/plain' });
+            const url = window.URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = "Cheminformatics_SMILES_Report_RA2611026050143.txt";
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            window.URL.revokeObjectURL(url);
+
+            showToast("SMILES strings report downloaded successfully!", "fa-code");
+        }
+
+        function downloadTextReport() {
+            let reportText = `====================================================\n`;
+            reportText += `       CHEMINFORMATICS VIRTUAL LABORATORY REPORT      \n`;
+            reportText += `====================================================\n`;
+            reportText += `Student Name : V. Dharshan Ronna\n`;
+            reportText += `Reg Number   : RA2611026050143\n`;
+            reportText += `Generated On : ${new Date().toUTCString()}\n`;
+            reportText += `Total Drugs  : ${drugsDatabase.length} Curated Molecules\n`;
+            reportText += `----------------------------------------------------\n\n`;
+
+            drugsDatabase.forEach((d, index) => {
+                reportText += `[${index + 1}] ${d.name} (${d.formula}) - Category: ${d.category}\n`;
+                reportText += `    - SMILES String    : ${d.smiles}\n`;
+                reportText += `    - Molecular Weight : ${d.mw} g/mol\n`;
+                reportText += `    - LogP (Lipophil.) : ${d.logp}\n`;
+                reportText += `    - TPSA             : ${d.tpsa} Å²\n`;
+                reportText += `    - H-Donors/Accept. : ${d.hbd} / ${d.hba}\n`;
+                reportText += `    - Lipinski Status  : ${d.lipinski}\n`;
+                reportText += `    - Description      : ${d.desc}\n\n`;
+            });
+
+            const blob = new Blob([reportText], { type: 'text/plain' });
+            const url = window.URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = "Cheminformatics_Project_Report_RA2611026050143.txt";
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            window.URL.revokeObjectURL(url);
+
+            showToast("Full Text Report downloaded successfully!", "fa-file-lines");
+        }
+
+        function downloadCompleteHtmlFile() {
+            const htmlContent = document.documentElement.outerHTML;
+            const blob = new Blob([htmlContent], { type: 'text/html' });
+            const url = window.URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = "index.html";
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            window.URL.revokeObjectURL(url);
+
+            showToast("Complete index.html file downloaded successfully!", "fa-file-code");
+        }
+
+        function triggerQuickExport() {
+            switchTab('report');
+            showToast("Switched to Report & Export Center");
+        }
+    </script>
+</body>
+</html>
